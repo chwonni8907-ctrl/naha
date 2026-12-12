@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 마음의 음악 색깔</title>
+<style>
+  :root{
+    --purple:#B9A2F0;
+    --purple-light:#EEE6FF;
+    --purple-soft:#F7F2FF;
+    --purple-deep:#6B4FC4;
+    --warm:#FFF6EC;
+    --text:#3A2E55;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Noto Sans KR','Noto Sans CJK KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+    background:linear-gradient(160deg,var(--purple-soft) 0%,var(--warm) 100%);
+    color:var(--text);
+    min-height:100vh;
+    font-size:20px;
+    line-height:1.5;
+  }
+  header{
+    text-align:center;
+    padding:24px 16px 8px;
+    position:relative;
+  }
+  header h1{
+    font-size:36px;
+    color:var(--purple-deep);
+    letter-spacing:-1px;
+  }
+  header p{font-size:20px;margin-top:4px;color:#6a5c86}
+  #soundBtn{
+    position:absolute;top:18px;right:18px;
+    background:#fff;border:3px solid var(--purple);
+    border-radius:999px;padding:10px 18px;font-size:18px;
+    cursor:pointer;color:var(--purple-deep);font-weight:700;
+    font-family:inherit;
+  }
+  main{max-width:920px;margin:0 auto;padding:12px 16px 40px}
+
+  /* 단계 표시 */
+  .steps{display:flex;justify-content:center;gap:10px;margin:10px 0 20px;flex-wrap:wrap}
+  .stepDot{
+    display:flex;align-items:center;gap:8px;
+    background:#fff;border:3px solid var(--purple-light);
+    border-radius:999px;padding:8px 18px;font-size:18px;font-weight:700;color:#a497c0;
+  }
+  .stepDot .num{
+    width:32px;height:32px;border-radius:50%;
+    background:var(--purple-light);display:flex;align-items:center;justify-content:center;
+  }
+  .stepDot.active{border-color:var(--purple);color:var(--purple-deep)}
+  .stepDot.active .num{background:var(--purple);color:#fff}
+  .stepDot.done{color:var(--purple-deep)}
+  .stepDot.done .num{background:var(--purple-deep);color:#fff}
+
+  .panel{
+    background:#fff;border-radius:var(--radius);
+    padding:28px 24px;box-shadow:0 8px 26px rgba(107,79,196,.13);
+    display:none;
+  }
+  .panel.show{display:block;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .panel h2{font-size:28px;margin-bottom:6px;color:var(--purple-deep)}
+  .hint{font-size:20px;color:#6a5c86;margin-bottom:20px}
+
+  /* 곡 제목 */
+  .songBox{margin-bottom:22px}
+  .songBox label{font-size:20px;font-weight:700;display:block;margin-bottom:8px}
+  input[type=text], textarea{
+    width:100%;font-size:22px;padding:16px 18px;
+    border:3px solid var(--purple-light);border-radius:16px;
+    font-family:inherit;color:var(--text);outline:none;background:var(--purple-soft);
+  }
+  input[type=text]:focus, textarea:focus{border-color:var(--purple)}
+
+  /* 색깔 */
+  .colors{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .colorBtn{
+    border:4px solid transparent;border-radius:20px;background:#fff;
+    padding:12px 6px 10px;cursor:pointer;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    font-size:20px;font-weight:700;color:var(--text);
+    box-shadow:0 3px 10px rgba(0,0,0,.07);
+    transition:transform .15s;
+    min-height:120px;
+  }
+  .colorBtn:active{transform:scale(.95)}
+  .swatch{width:64px;height:64px;border-radius:50%;border:3px solid rgba(0,0,0,.08)}
+  .colorBtn.selected{border-color:var(--purple-deep);background:var(--purple-soft);transform:scale(1.04)}
+  .colorBtn.selected .swatch{box-shadow:0 0 0 5px #fff,0 0 0 9px var(--purple-deep)}
+
+  /* 느낌 단어 */
+  .counter{
+    display:inline-block;background:var(--purple-light);color:var(--purple-deep);
+    font-weight:700;border-radius:999px;padding:6px 18px;margin-bottom:16px;font-size:20px;
+  }
+  .words{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .wordBtn{
+    font-family:inherit;font-size:22px;font-weight:700;
+    min-height:68px;border-radius:18px;cursor:pointer;
+    background:var(--purple-soft);border:3px solid var(--purple-light);color:var(--text);
+    transition:transform .15s;
+  }
+  .wordBtn:active{transform:scale(.95)}
+  .wordBtn.selected{background:var(--purple);border-color:var(--purple-deep);color:#fff}
+  .wordBtn.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+  /* 한 줄 감상 */
+  textarea{resize:none;height:110px}
+  .charCount{text-align:right;font-size:18px;color:#8a7fa3;margin-top:6px}
+  .preview{
+    display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    background:var(--purple-soft);border-radius:16px;padding:14px 16px;margin-bottom:18px;font-size:20px;
+  }
+  .miniSwatch{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.1)}
+  .chip{background:#fff;border:2px solid var(--purple);border-radius:999px;padding:4px 14px;font-weight:700;color:var(--purple-deep)}
+
+  /* 버튼 */
+  .nav{display:flex;justify-content:space-between;gap:14px;margin-top:26px}
+  .btn{
+    font-family:inherit;font-size:24px;font-weight:700;
+    min-height:68px;padding:0 34px;border-radius:999px;cursor:pointer;border:none;
+  }
+  .btn.main{background:var(--purple-deep);color:#fff;flex:1;box-shadow:0 5px 0 #4b3591}
+  .btn.main:active{transform:translateY(3px);box-shadow:0 2px 0 #4b3591}
+  .btn.main:disabled{background:#cfc4ea;box-shadow:0 5px 0 #b3a6d6;cursor:not-allowed}
+  .btn.sub{background:#fff;color:var(--purple-deep);border:3px solid var(--purple)}
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(120px);
+    background:var(--text);color:#fff;padding:16px 28px;border-radius:999px;font-size:20px;
+    transition:transform .3s;z-index:20;max-width:90%;text-align:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  /* 감상 카드 */
+  .cardWrap{display:flex;justify-content:center;margin:8px 0 10px}
+  .card{
+    width:100%;max-width:520px;border-radius:28px;padding:34px 30px;
+    box-shadow:0 14px 34px rgba(0,0,0,.18);position:relative;overflow:hidden;
+  }
+  .card .cardTop{font-size:18px;opacity:.85;font-weight:700}
+  .card .cardSong{font-size:28px;font-weight:800;margin:6px 0 18px;word-break:keep-all}
+  .card .bigCircle{
+    width:120px;height:120px;border-radius:50%;margin:0 auto 10px;
+    border:6px solid rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(0,0,0,.15);
+  }
+  .card .colorName{text-align:center;font-size:24px;font-weight:800;margin-bottom:18px}
+  .card .cardWords{display:flex;justify-content:center;gap:12px;margin-bottom:20px}
+  .card .cardWords span{
+    background:rgba(255,255,255,.9);color:#3A2E55;border-radius:999px;
+    padding:8px 22px;font-size:24px;font-weight:800;
+  }
+  .card .cardReview{
+    background:rgba(255,255,255,.9);color:#3A2E55;border-radius:18px;
+    padding:18px 20px;font-size:22px;text-align:center;word-break:keep-all;
+  }
+  .card .cardDate{text-align:right;margin-top:16px;font-size:16px;opacity:.85}
+  .note{position:absolute;font-size:46px;opacity:.25;pointer-events:none}
+
+  .cardActions{display:flex;gap:14px;flex-wrap:wrap;margin-top:22px}
+  .cardActions .btn{flex:1;min-width:200px}
+
+  /* 내 카드 모음 */
+  .gallery{margin-top:30px}
+  .gallery h3{font-size:24px;color:var(--purple-deep);margin-bottom:12px}
+  .galleryList{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+  .gItem{border-radius:16px;padding:14px;font-size:17px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+  .gItem b{font-size:19px;display:block;margin-bottom:4px;word-break:keep-all}
+  .gItem .gReview{background:rgba(255,255,255,.88);color:#3A2E55;border-radius:10px;padding:6px 10px;margin-top:6px}
+  .empty{color:#8a7fa3;font-size:19px}
+
+  @media (max-width:640px){
+    .colors{grid-template-columns:repeat(3,1fr)}
+    .words{grid-template-columns:repeat(2,1fr)}
+    header h1{font-size:30px}
+    #soundBtn{position:static;margin-top:10px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎨 내 마음의 음악 색깔 🎵</h1>
+  <p>음악을 듣고, 내 마음에 떠오른 색깔과 느낌을 골라 봐요!</p>
+  <button id="soundBtn" type="button">🔊 효과음 켜짐</button>
+</header>
+
+<main>
+  <div class="steps">
+    <div class="stepDot active" id="dot1"><span class="num">1</span>색깔 고르기</div>
+    <div class="stepDot" id="dot2"><span class="num">2</span>느낌 단어 고르기</div>
+    <div class="stepDot" id="dot3"><span class="num">3</span>한 줄 감상 쓰기</div>
+  </div>
+
+  <!-- 1단계 -->
+  <section class="panel show" id="step1">
+    <div class="songBox">
+      <label for="songTitle">🎼 오늘 들은 곡 제목 (선생님이 알려 준 제목을 써요)</label>
+      <input type="text" id="songTitle" maxlength="30" placeholder="예) 비발디 - 사계 중 '봄'" autocomplete="off">
+    </div>
+    <h2>1. 음악을 들으니 어떤 색깔이 떠올랐나요?</h2>
+    <p class="hint">눈을 감고 음악을 떠올려 보세요. 마음에 떠오른 색깔을 <b>하나</b> 눌러요.</p>
+    <div class="colors" id="colorGrid"></div>
+    <div class="nav">
+      <span></span>
+      <button class="btn main" id="next1" type="button" disabled>다음으로 ▶</button>
+    </div>
+  </section>
+
+  <!-- 2단계 -->
+  <section class="panel" id="step2">
+    <h2>2. 음악은 어떤 느낌이었나요?</h2>
+    <p class="hint">느낌에 딱 맞는 단어를 <b>2개</b> 골라요. 다시 누르면 취소돼요.</p>
+    <div class="counter" id="wordCounter">0 / 2개 골랐어요</div>
+    <div class="words" id="wordGrid"></div>
+    <div class="nav">
+      <button class="btn sub" id="back2" type="button">◀ 이전</button>
+      <button class="btn main" id="next2" type="button" disabled>다음으로 ▶</button>
+    </div>
+  </section>
+
+  <!-- 3단계 -->
+  <section class="panel" id="step3">
+    <h2>3. 한 줄 감상을 써 봐요</h2>
+    <p class="hint">음악을 듣고 떠오른 장면이나 생각을 한 문장으로 써요.</p>
+    <div class="preview" id="preview"></div>
+    <textarea id="review" maxlength="60" placeholder="예) 봄날 꽃밭에서 새들이 노래하는 것 같았어요."></textarea>
+    <div class="charCount"><span id="charNow">0</span> / 60자</div>
+    <div class="nav">
+      <button class="btn sub" id="back3" type="button">◀ 이전</button>
+      <button class="btn main" id="submitBtn" type="button" disabled>✨ 제출하고 카드 만들기</button>
+    </div>
+  </section>
+
+  <!-- 결과 카드 -->
+  <section class="panel" id="result">
+    <h2 style="text-align:center">🎉 내 감상 카드가 완성됐어요!</h2>
+    <p class="hint" style="text-align:center">멋진 감상이에요. 친구들과 서로 카드를 보여 주며 이야기해 봐요.</p>
+    <div class="cardWrap"><div class="card" id="card"></div></div>
+    <div class="cardActions">
+      <button class="btn sub" id="saveImg" type="button">🖼️ 그림으로 저장하기</button>
+      <button class="btn main" id="restart" type="button">🔄 새 카드 만들기</button>
+    </div>
+    <div class="gallery">
+      <h3>📚 지금까지 만든 내 카드</h3>
+      <div class="galleryList" id="galleryList"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== 데이터 ===== */
+const COLORS = [
+  {name:'빨강', hex:'#FF5A5A'},
+  {name:'주황', hex:'#FF9F43'},
+  {name:'노랑', hex:'#FFD93D'},
+  {name:'연두', hex:'#A8E05F'},
+  {name:'초록', hex:'#3DBE7A'},
+  {name:'하늘', hex:'#6EC6FF'},
+  {name:'파랑', hex:'#3D7BFF'},
+  {name:'남색', hex:'#2E3A8C'},
+  {name:'보라', hex:'#9B6BFF'},
+  {name:'분홍', hex:'#FF8AC5'},
+  {name:'갈색', hex:'#A0703C'},
+  {name:'검정', hex:'#2B2B2B'}
+];
+const WORDS = ['신나는','쓸쓸한','웅장한','포근한','긴장되는','평화로운','장난스러운','슬픈',
+               '당당한','신비로운','그리운','설레는','차분한','무서운','경쾌한','감동적인'];
+
+const state = { color:null, words:[], review:'', song:'' };
+
+/* ===== 효과음 (Web Audio) ===== */
+let audioCtx = null, soundOn = true;
+function ctx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, start=0, dur=0.35, type='sine', vol=0.18){
+  if(!soundOn) return;
+  const c = ctx(); if(!c) return;
+  const t = c.currentTime + start;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+// 색깔마다 다른 음 (도레미솔라 음계)
+const SCALE = [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25,783.99,880.00,1046.5,1174.7];
+function soundColor(i){ tone(SCALE[i], 0, 0.5, 'triangle', 0.2); }
+function soundWord(on){ on ? tone(784,0,0.18,'sine',0.15) : tone(392,0,0.18,'sine',0.12); }
+function soundNo(){ tone(220,0,0.15,'square',0.06); tone(196,0.12,0.2,'square',0.06); }
+function soundNext(){ tone(523.25,0,0.15); tone(659.25,0.1,0.2); }
+function soundDone(){
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f, i*0.12, 0.6, 'triangle', 0.18));
+  tone(1318.5, 0.55, 0.9, 'sine', 0.1);
+}
+
+document.getElementById('soundBtn').addEventListener('click', e=>{
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐';
+  if(soundOn) tone(660,0,0.15);
+});
+
+/* ===== 도우미 ===== */
+const $ = id => document.getElementById(id);
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2000);
+}
+function isDark(hex){
+  const r=parseInt(hex.substr(1,2),16), g=parseInt(hex.substr(3,2),16), b=parseInt(hex.substr(5,2),16);
+  return (0.299*r + 0.587*g + 0.114*b) < 150;
+}
+function lighten(hex, amt){
+  const r=parseInt(hex.substr(1,2),16), g=parseInt(hex.substr(3,2),16), b=parseInt(hex.substr(5,2),16);
+  const m = v => Math.round(v + (255-v)*amt);
+  return `rgb(${m(r)},${m(g)},${m(b)})`;
+}
+function todayText(){
+  const d = new Date();
+  return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+}
+
+/* ===== 단계 이동 ===== */
+function goStep(n){
+  ['step1','step2','step3','result'].forEach((id,i)=>{
+    $(id).classList.toggle('show', i === n-1);
+  });
+  for(let i=1;i<=3;i++){
+    const d = $('dot'+i);
+    d.classList.toggle('active', i === n);
+    d.classList.toggle('done', i < n);
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ===== 1단계: 색깔 ===== */
+const colorGrid = $('colorGrid');
+COLORS.forEach((c,i)=>{
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'colorBtn';
+  b.innerHTML = `<span class="swatch" style="background:${c.hex}"></span>${c.name}`;
+  b.setAttribute('aria-label', c.name + ' 색깔');
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.colorBtn').forEach(x=>x.classList.remove('selected'));
+    b.classList.add('selected');
+    state.color = c;
+    soundColor(i);
+    $('next1').disabled = false;
+  });
+  colorGrid.appendChild(b);
+});
+$('next1').addEventListener('click', ()=>{
+  if(!state.color){ toast('색깔을 먼저 하나 골라 주세요!'); return; }
+  soundNext(); goStep(2);
+});
+
+/* ===== 2단계: 느낌 단어 ===== */
+const wordGrid = $('wordGrid');
+WORDS.forEach(w=>{
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'wordBtn'; b.textContent = w;
+  b.addEventListener('click', ()=>{
+    const idx = state.words.indexOf(w);
+    if(idx >= 0){
+      state.words.splice(idx,1); b.classList.remove('selected'); soundWord(false);
+    } else {
+      if(state.words.length >= 2){
+        b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+        soundNo(); toast('2개까지만 고를 수 있어요. 하나를 먼저 취소해 주세요!');
+        return;
+      }
+      state.words.push(w); b.classList.add('selected'); soundWord(true);
+    }
+    updateWords();
+  });
+  wordGrid.appendChild(b);
+});
+function updateWords(){
+  const n = state.words.length;
+  $('wordCounter').textContent = n === 2 ? '✅ 2개 다 골랐어요!' : `${n} / 2개 골랐어요`;
+  $('next2').disabled = n !== 2;
+}
+$('back2').addEventListener('click', ()=>goStep(1));
+$('next2').addEventListener('click', ()=>{
+  if(state.words.length !== 2){ toast('느낌 단어를 2개 골라 주세요!'); return; }
+  soundNext(); renderPreview(); goStep(3);
+  setTimeout(()=>$('review').focus(), 300);
+});
+
+/* ===== 3단계: 한 줄 감상 ===== */
+function renderPreview(){
+  const c = state.color;
+  $('preview').innerHTML =
+    `<span>내가 고른 것:</span>
+     <span class="miniSwatch" style="background:${c.hex}"></span><b>${c.name}</b>
+     ${state.words.map(w=>`<span class="chip">${w}</span>`).join('')}`;
+}
+$('review').addEventListener('input', e=>{
+  const v = e.target.value.replace(/\n/g,' ');
+  if(v !== e.target.value) e.target.value = v;
+  $('charNow').textContent = v.length;
+  $('submitBtn').disabled = v.trim().length < 5;
+});
+$('review').addEventListener('keydown', e=>{ if(e.key === 'Enter') e.preventDefault(); });
+$('back3').addEventListener('click', ()=>goStep(2));
+$('submitBtn').addEventListener('click', ()=>{
+  const v = $('review').value.trim();
+  if(v.length < 5){ toast('한 줄 감상을 조금만 더 써 주세요! (5글자 이상)'); return; }
+  state.review = v;
+  state.song = $('songTitle').value.trim() || '오늘 들은 음악';
+  state.date = todayText();
+  renderCard();
+  saveToGallery();
+  renderGallery();
+  goStep(4);
+  for(let i=1;i<=3;i++){ $('dot'+i).classList.remove('active'); $('dot'+i).classList.add('done'); }
+  soundDone();
+});
+
+/* ===== 카드 ===== */
+function esc(s){ return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function renderCard(){
+  const c = state.color, dark = isDark(c.hex);
+  const card = $('card');
+  card.style.background = `linear-gradient(160deg, ${lighten(c.hex,0.35)} 0%, ${c.hex} 100%)`;
+  card.style.color = dark ? '#fff' : '#3A2E55';
+  card.innerHTML = `
+    <span class="note" style="top:14px;right:22px">♪</span>
+    <span class="note" style="bottom:70px;left:18px">♫</span>
+    <div class="cardTop">🎵 내 마음의 음악 색깔</div>
+    <div class="cardSong">${esc(state.song)}</div>
+    <div class="bigCircle" style="background:${c.hex}"></div>
+    <div class="colorName">내 마음의 색깔은 「${c.name}」</div>
+    <div class="cardWords">${state.words.map(w=>`<span>${w}</span>`).join('')}</div>
+    <div class="cardReview">“${esc(state.review)}”</div>
+    <div class="cardDate">${state.date}</div>`;
+}
+
+/* 그림(PNG)으로 저장 */
+function wrapText(g, text, maxW){
+  const lines = []; let line = '';
+  for(const ch of text){
+    const test = line + ch;
+    if(g.measureText(test).width > maxW && line){ lines.push(line); line = ch; }
+    else line = test;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+function roundRect(g,x,y,w,h,r){
+  g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+$('saveImg').addEventListener('click', ()=>{
+  const W = 800, H = 1100, c = state.color, dark = isDark(c.hex);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const font = "'Noto Sans KR','Noto Sans CJK KR','Malgun Gothic',sans-serif";
+  const grad = g.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0, lighten(c.hex,0.35)); grad.addColorStop(1, c.hex);
+  g.fillStyle = grad; roundRect(g,0,0,W,H,50); g.fill();
+  const fg = dark ? '#ffffff' : '#3A2E55';
+
+  g.globalAlpha = .25; g.fillStyle = fg; g.font = `80px ${font}`;
+  g.fillText('♪', W-120, 110); g.fillText('♫', 40, H-150); g.globalAlpha = 1;
+
+  g.fillStyle = fg; g.textAlign = 'left';
+  g.font = `bold 30px ${font}`; g.fillText('🎵 내 마음의 음악 색깔', 60, 90);
+  g.font = `bold 46px ${font}`;
+  wrapText(g, state.song, W-120).slice(0,2).forEach((l,i)=>g.fillText(l, 60, 160 + i*56));
+
+  g.beginPath(); g.arc(W/2, 400, 110, 0, Math.PI*2);
+  g.fillStyle = c.hex; g.fill(); g.lineWidth = 12; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
+
+  g.textAlign = 'center'; g.fillStyle = fg; g.font = `bold 42px ${font}`;
+  g.fillText(`내 마음의 색깔은 「${c.name}」`, W/2, 580);
+
+  g.font = `bold 40px ${font}`;
+  const pads = state.words.map(w=>g.measureText(w).width + 70);
+  const total = pads.reduce((a,b)=>a+b,0) + 24;
+  let x = (W - total)/2;
+  state.words.forEach((w,i)=>{
+    g.fillStyle = 'rgba(255,255,255,.92)'; roundRect(g, x, 630, pads[i], 76, 38); g.fill();
+    g.fillStyle = '#3A2E55'; g.fillText(w, x + pads[i]/2, 682);
+    x += pads[i] + 24;
+  });
+
+  g.font = `36px ${font}`;
+  const lines = wrapText(g, `“${state.review}”`, W-200).slice(0,4);
+  const boxH = 70 + lines.length*52;
+  g.fillStyle = 'rgba(255,255,255,.92)'; roundRect(g, 60, 760, W-120, boxH, 30); g.fill();
+  g.fillStyle = '#3A2E55';
+  lines.forEach((l,i)=>g.fillText(l, W/2, 820 + i*52));
+
+  g.textAlign = 'right'; g.fillStyle = fg; g.font = `26px ${font}`;
+  g.fillText(state.date, W-60, H-50);
+
+  const a = document.createElement('a');
+  a.download = `음악색깔카드_${c.name}.png`;
+  a.href = cv.toDataURL('image/png');
+  document.body.appendChild(a); a.click(); a.remove();
+  tone(880,0,0.2); toast('🖼️ 카드 그림을 저장했어요! (다운로드 폴더를 확인해요)');
+});
+
+/* ===== 내 카드 모음 (이 크롬북에만 저장) ===== */
+const KEY = 'musicColorCards';
+let memoryCards = [];
+function loadCards(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return memoryCards; }
+}
+function saveToGallery(){
+  const list = loadCards();
+  list.unshift({song:state.song, color:state.color, words:[...state.words], review:state.review, date:state.date});
+  const cut = list.slice(0, 30);
+  memoryCards = cut;
+  try{ localStorage.setItem(KEY, JSON.stringify(cut)); }catch(e){}
+}
+function renderGallery(){
+  const list = loadCards(), box = $('galleryList');
+  if(!list.length){ box.innerHTML = '<p class="empty">아직 만든 카드가 없어요.</p>'; return; }
+  box.innerHTML = list.map(it=>{
+    const dark = isDark(it.color.hex);
+    return `<div class="gItem" style="background:linear-gradient(160deg,${lighten(it.color.hex,.35)},${it.color.hex});color:${dark?'#fff':'#3A2E55'}">
+      <b>${esc(it.song)}</b>${it.color.name} · ${it.words.join(', ')}
+      <div class="gReview">${esc(it.review)}</div>
+      <div style="font-size:14px;margin-top:6px;opacity:.85">${it.date}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== 다시 하기 ===== */
+$('restart').addEventListener('click', ()=>{
+  state.color = null; state.words = []; state.review = '';
+  document.querySelectorAll('.colorBtn,.wordBtn').forEach(b=>b.classList.remove('selected'));
+  $('review').value = ''; $('charNow').textContent = '0';
+  $('next1').disabled = true; $('submitBtn').disabled = true;
+  updateWords(); soundNext(); goStep(1);
+});
+</script>
+</body>
+</html>
